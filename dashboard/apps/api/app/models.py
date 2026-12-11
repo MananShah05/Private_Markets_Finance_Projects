@@ -198,6 +198,11 @@ class FactHolding(Base):
     ingestion_job: Mapped["IngestionJob"] = relationship(back_populates="facts")
 
     __table_args__ = (
+        Index("ix_fact_is_latest", "is_latest"),
+        Index("ix_fact_is_latest_class_date", "is_latest", "asset_class", "analysis_date"),
+        Index("ix_fact_is_latest_portfolio", "is_latest", "portfolio_id"),
+        Index("ix_fact_is_latest_date", "is_latest", "analysis_date"),
+        Index("ix_fact_is_latest_asset", "is_latest", "asset_id"),
         Index("ix_fact_portfolio_date", "portfolio_id", "analysis_date"),
         Index("ix_fact_asset_date", "asset_id", "analysis_date"),
         Index("ix_fact_class_date", "asset_class", "analysis_date"),

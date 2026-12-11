@@ -8,11 +8,11 @@ consumer later is a non-breaking move.
 """
 
 from app.db import SessionLocal
-from app.config.asset_classes import ASSET_CLASSES
+from app.config.asset_classes import ASSET_CLASSES, auto_detect_asset_class
 from app.ingestion.parse_workbook import parse_workbook
 from app.ingestion.validate_rows import check_structure, validate_rows
 from app.ingestion.commit_rows import commit_rows
-from app.models import IngestionJob, IngestionRowError, IngestionStatus
+from app.models import AssetClass, IngestionJob, IngestionRowError, IngestionStatus
 
 
 def run_ingestion(job_id: str) -> None:
@@ -30,11 +30,21 @@ def run_ingestion(job_id: str) -> None:
 
             structural = check_structure(sheet.headers, job.asset_class.value)
             if not structural.ok:
+                detected_key = auto_detect_asset_class(sheet.headers)
+                if detected_key and detected_key != job.asset_class.value:
+                    detected_struct = check_structure(sheet.headers, detected_key)
+                    if detected_struct.ok or len(detected_struct.missing_columns) < len(structural.missing_columns):
+                        job.asset_class = AssetClass[detected_key]
+                        db.commit()
+                        structural = detected_struct
+
+            if not structural.ok:
                 job.status = IngestionStatus.FAILED
                 job.error_message = f"Missing required columns: {', '.join(structural.missing_columns)}"
                 job.total_rows = len(sheet.rows)
                 db.commit()
                 return
+
 
             job.status = IngestionStatus.VALIDATING
             job.total_rows = len(sheet.rows)
@@ -70,6 +80,9 @@ def run_ingestion(job_id: str) -> None:
             job.status = IngestionStatus.COMPLETED_WITH_ERRORS if errors else IngestionStatus.COMPLETED
             job.duplicate_rows = duplicates_replaced
             db.commit()
+
+            from app.cache import invalidate_cache
+            invalidate_cache()
         except Exception as exc:  # noqa: BLE001
             db.rollback()
             job = db.get(IngestionJob, job_id)

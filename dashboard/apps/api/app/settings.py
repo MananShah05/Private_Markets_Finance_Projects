@@ -9,5 +9,9 @@ class Settings(BaseSettings):
     port: int = 4000
     max_upload_size_bytes: int = 50 * 1024 * 1024
 
+    # Feature flags
+    sse_enabled: bool = True          # Use Server-Sent Events for ingestion job streaming
+    default_page_size: int = 200      # Server-side pagination default
+
 
 settings = Settings()

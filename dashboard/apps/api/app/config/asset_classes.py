@@ -157,12 +157,38 @@ def to_camel_case(snake_str: str) -> str:
     return parts[0] + "".join(p.capitalize() for p in parts[1:])
 
 
-def asset_class_by_slug(slug: str) -> AssetClassConfig | None:
+def asset_class_by_slug(slug: str | None) -> AssetClassConfig:
+    if not slug or str(slug).lower() in ("auto", "auto-detect", "none"):
+        return ASSET_CLASSES["REAL_ESTATE"]
+    s = str(slug).strip().lower()
     for c in ASSET_CLASSES.values():
-        if c.slug == slug:
+        if c.slug == s or c.key.lower() == s:
             return c
-    return None
+    return ASSET_CLASSES["REAL_ESTATE"]
 
 
 def expected_columns(key: str) -> List[str]:
     return [*COMMON_COLUMNS, *ASSET_CLASSES[key].specific_columns]
+
+
+def auto_detect_asset_class(headers: List[str]) -> str | None:
+    header_set = set(headers)
+    best_key = None
+    best_missing_count = 9999
+    best_specific_matches = -1
+
+    for key, config in ASSET_CLASSES.items():
+        expected = expected_columns(key)
+        missing = [c for c in expected if c not in header_set]
+        specific_matches = sum(1 for c in config.specific_columns if c in header_set)
+
+        if len(missing) == 0:
+            return key  # Perfect match!
+
+        if len(missing) < best_missing_count or (len(missing) == best_missing_count and specific_matches > best_specific_matches):
+            best_missing_count = len(missing)
+            best_specific_matches = specific_matches
+            best_key = key
+
+    return best_key
+

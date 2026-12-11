@@ -1,26 +1,31 @@
 "use client";
 
+import { memo } from "react";
 import type { EChartsOption } from "echarts";
-import { EChart, baseTooltip, baseAnimation } from "./EChart";
+import { EChart, baseTooltip, baseAnimation, useIsDark, chartTheme } from "./EChart";
 import type { RiskReturnPoint } from "@/lib/types";
 import { ASSET_CLASS_META, ASSET_CLASS_ORDER } from "@/lib/assetClassMeta";
 import { formatCurrency } from "@/lib/format";
 
 interface RiskReturnScatterProps {
   data: RiskReturnPoint[];
+  onBubbleClick?: (assetId: string) => void;
 }
 
-export function RiskReturnScatter({ data }: RiskReturnScatterProps) {
-  const maxMv = Math.max(1, ...data.map((d) => d.marketValue));
+export const RiskReturnScatter = memo(function RiskReturnScatter({ data, onBubbleClick }: RiskReturnScatterProps) {
+  const isDark = useIsDark();
+  const t = chartTheme(isDark);
+  const maxMv = data.reduce((max, point) => Math.max(max, point.marketValue), 1);
 
-  const series = ASSET_CLASS_ORDER.map((ac) => {
+  const series = ASSET_CLASS_ORDER.filter((ac) => data.some((d) => d.assetClass === ac)).map((ac) => {
     const points = data.filter((d) => d.assetClass === ac);
     return {
       name: ASSET_CLASS_META[ac].label,
       type: "scatter" as const,
       symbolSize: (val: number[]) => 8 + (val[2] / maxMv) * 32,
-      itemStyle: { color: ASSET_CLASS_META[ac].color, opacity: 0.75 },
-      data: points.map((p) => [p.riskPct, p.returnPct, p.marketValue, p.assetName, p.portfolio]),
+      itemStyle: { color: ASSET_CLASS_META[ac].color, opacity: 0.78 },
+      cursor: onBubbleClick ? "pointer" : "default",
+      data: points.map((p) => [p.riskPct, p.returnPct, p.marketValue, p.assetName, p.portfolio, p.assetId]),
     };
   });
 
@@ -30,7 +35,7 @@ export function RiskReturnScatter({ data }: RiskReturnScatterProps) {
     legend: {
       bottom: 0,
       icon: "circle",
-      textStyle: { color: "#6B7280", fontSize: 11 },
+      textStyle: { color: t.legendText, fontSize: 11 },
       itemWidth: 8,
       itemHeight: 8,
     },
@@ -41,7 +46,7 @@ export function RiskReturnScatter({ data }: RiskReturnScatterProps) {
         const [risk, ret, mv, name, portfolio] = params.value;
         return `<div style="font-weight:600;margin-bottom:2px">${name}</div>${portfolio}<br/>Risk ${risk.toFixed(
           2,
-        )}% &middot; Return ${ret.toFixed(2)}%<br/>${formatCurrency(mv, { compact: true })}`;
+        )}% &middot; Return ${ret.toFixed(2)}%<br/>${formatCurrency(mv, { compact: true })}${onBubbleClick ? '<br/><span style="color:#38BDF8;font-size:10px">Click to drilldown →</span>' : ""}`;
       },
     },
     xAxis: {
@@ -49,20 +54,26 @@ export function RiskReturnScatter({ data }: RiskReturnScatterProps) {
       name: "Risk (%)",
       nameLocation: "middle",
       nameGap: 26,
-      nameTextStyle: { color: "#9CA3AF", fontSize: 11 },
-      axisLine: { lineStyle: { color: "#E5E7EB" } },
-      axisLabel: { color: "#9CA3AF", fontSize: 11 },
-      splitLine: { lineStyle: { type: "dashed", color: "#F1F2F4" } },
+      nameTextStyle: { color: t.axisLabel, fontSize: 11 },
+      axisLine: { lineStyle: { color: t.axisLine } },
+      axisLabel: { color: t.axisLabel, fontSize: 11 },
+      splitLine: { lineStyle: { type: "dashed", color: t.splitLine } },
     },
     yAxis: {
       type: "value",
       name: "Return (%)",
-      nameTextStyle: { color: "#9CA3AF", fontSize: 11 },
-      axisLabel: { color: "#9CA3AF", fontSize: 11 },
-      splitLine: { lineStyle: { type: "dashed", color: "#F1F2F4" } },
+      nameTextStyle: { color: t.axisLabel, fontSize: 11 },
+      axisLabel: { color: t.axisLabel, fontSize: 11 },
+      splitLine: { lineStyle: { type: "dashed", color: t.splitLine } },
     },
     series,
   };
 
-  return <EChart option={option} height={340} />;
-}
+  function handleClick(params: any) {
+    if (!onBubbleClick) return;
+    const assetId = params?.value?.[5];
+    if (assetId) onBubbleClick(assetId);
+  }
+
+  return <EChart option={option} height={340} onClick={onBubbleClick ? handleClick : undefined} />;
+});

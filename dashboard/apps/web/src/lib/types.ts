@@ -21,6 +21,7 @@ export interface OverviewAllocation {
   assetClass: AssetClassKey;
   label: string;
   marketValue: number;
+  assetCount: number;
   weightPct: number;
 }
 
@@ -38,16 +39,20 @@ export interface TrendPoint {
   marketValue: number;
   returnPct: number;
   riskPct: number;
+  /** Present when groupByClass=true; key is the AssetClassKey */
+  [assetClass: string]: number | string | Record<string, number>;
 }
 
 export interface RiskReturnPoint {
   assetId: string;
   assetName: string;
   assetClass: AssetClassKey;
+  assetClassLabel: string;
   portfolio: string;
   riskPct: number;
   returnPct: number;
   marketValue: number;
+  portfolioWeightPct: number;
 }
 
 export interface AssetRow {
@@ -67,6 +72,13 @@ export interface AssetRow {
   [dimensionField: string]: string | number | null;
 }
 
+export interface PaginatedAssets {
+  total: number;
+  limit: number;
+  offset: number;
+  rows: AssetRow[];
+}
+
 export interface AssetHistoryPoint {
   analysisDate: string;
   portfolio: string;
@@ -78,6 +90,16 @@ export interface AssetHistoryPoint {
   riskPct: number;
   contributionToRisk: number;
   version: number;
+}
+
+export interface AssetRevisionPoint {
+  analysisDate: string;
+  version: number;
+  isLatest: boolean;
+  marketValue: number;
+  returnPct: number;
+  riskPct: number;
+  createdAt: string;
 }
 
 export interface AssetHistoryResponse {
@@ -138,4 +160,30 @@ export interface DataQualitySummary {
     qualityScore: number | null;
     createdAt: string;
   }[];
+}
+
+/** Attribution row returned by /api/analytics/attribution */
+export interface AttributionRow {
+  group: string;
+  label: string;
+  marketValue: number;
+  weightPct: number;
+  contributionToReturn: number;
+  contributionToRisk: number;
+  assetCount: number;
+}
+
+/** Concentration result from /api/analytics/concentration */
+export interface ConcentrationResult {
+  hhi: number;
+  hhiLabel: string;
+  groupBy: string;
+  topN: AttributionRow[];
+  totalGroups: number;
+}
+
+/** Date range from /api/analytics/date-range */
+export interface DateRangeResponse {
+  minDate: string | null;
+  maxDate: string | null;
 }

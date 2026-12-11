@@ -19,6 +19,15 @@ out/
 # editor/OS
 .DS_Store
 
+# local sqlite databases & runtime uploads
+*.db
+*.db-shm
+*.db-wal
+dashboard/apps/api/uploads/
+
+# local OJT report PDFs
+dashboard/Manan_Shah_OJT_Report*.pdf
+
 # misc
 *.tsbuildinfo
 next-env.d.ts

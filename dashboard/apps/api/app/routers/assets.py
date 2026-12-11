@@ -1,16 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 
+from app.cache import cache_endpoint
 from app.config.asset_classes import ASSET_CLASSES, to_camel_case
 from app.db import get_db
 from app.filters import CommonFilters, apply_fact_filters, common_filters
 from app.ingestion.commit_rows import DIMENSION_MODEL
 from app.models import FactHolding
+from app.settings import settings
 
 router = APIRouter(prefix="/api/assets", tags=["assets"])
 
 
 @router.get("")
+@cache_endpoint(ttl_seconds=120)
 def list_assets(
     request: Request,
     filters: CommonFilters = Depends(common_filters),
@@ -19,28 +22,43 @@ def list_assets(
     if not filters.asset_class:
         raise HTTPException(status_code=400, detail="assetClass query param is required")
 
-    # Each asset's "latest" snapshot can fall on a different analysis_date (they're
-    # not necessarily ingested on a shared reporting day), so listing assets must
-    # rely on the is_latest flag per (asset, portfolio) rather than pinning the
-    # whole result set to a single global max date -- doing the latter would drop
-    # every asset whose own latest date isn't the overall max.
-    q = (
-        apply_fact_filters(db.query(FactHolding), filters)
-        .options(joinedload(FactHolding.asset), joinedload(FactHolding.portfolio))
-        .order_by(FactHolding.market_value.desc())
-    )
-    facts = q.all()
-
     config = ASSET_CLASSES[filters.asset_class]
     dim_model = DIMENSION_MODEL[filters.asset_class]
-    asset_ids = [f.asset_id for f in facts]
-    dims = db.query(dim_model).filter(dim_model.asset_id.in_(asset_ids)).all() if asset_ids else []
-    dim_map = {d.asset_id: d for d in dims}
 
     # Optional dimension filters: ?dim.region=Asia+Pacific (field name in camelCase)
     dim_filter_entries = [
         (k[4:], v) for k, v in request.query_params.multi_items() if k.startswith("dim.")
     ]
+
+    q = (
+        apply_fact_filters(db.query(FactHolding), filters)
+        .options(joinedload(FactHolding.asset), joinedload(FactHolding.portfolio))
+    )
+
+    # Push dimension filters down to SQL
+    if dim_filter_entries:
+        q = q.join(dim_model, dim_model.asset_id == FactHolding.asset_id)
+        for camel_field, val in dim_filter_entries:
+            for col_label, field_name in config.field_map.items():
+                if to_camel_case(field_name) == camel_field or field_name == camel_field:
+                    q = q.filter(getattr(dim_model, field_name) == val)
+                    break
+
+    q = q.order_by(FactHolding.market_value.desc())
+
+    # Get accurate total count in SQL
+    total = q.count()
+
+    # Apply server-side pagination in SQL
+    page_limit = filters.limit or settings.default_page_size
+    if page_limit:
+        q = q.limit(page_limit).offset(filters.offset)
+
+    facts = q.all()
+
+    asset_ids = [f.asset_id for f in facts]
+    dims = db.query(dim_model).filter(dim_model.asset_id.in_(asset_ids)).all() if asset_ids else []
+    dim_map = {d.asset_id: d for d in dims}
 
     rows = []
     for f in facts:
@@ -64,7 +82,9 @@ def list_assets(
             row[to_camel_case(field_name)] = getattr(dim, field_name, None) if dim else None
         rows.append(row)
 
-    if dim_filter_entries:
-        rows = [r for r in rows if all(r.get(field_name) == value for field_name, value in dim_filter_entries)]
-
-    return rows
+    return {
+        "total": total,
+        "limit": page_limit,
+        "offset": filters.offset,
+        "rows": rows,
+    }

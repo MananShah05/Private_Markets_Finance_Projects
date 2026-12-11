@@ -1,5 +1,5 @@
-"""Ingests the 4 sample Excel files (living at the repo root, one level above
-/dashboard) through the real ingestion pipeline -- exercising the actual
+"""Ingests the 4 sample Excel files (from data/samples at the repository root)
+through the real ingestion pipeline -- exercising the actual
 parse/validate/commit code paths rather than inserting rows directly.
 """
 
@@ -20,13 +20,14 @@ SAMPLE_FILES = {
 }
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", ".."))
+SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples")
 
 
 def main() -> None:
     os.makedirs(settings.upload_dir, exist_ok=True)
 
     for key, file_name in SAMPLE_FILES.items():
-        source_path = os.path.join(PROJECT_ROOT, file_name)
+        source_path = os.path.join(SAMPLES_DIR, file_name)
         if not os.path.exists(source_path):
             print(f"Skipping {key}: sample file not found at {source_path}")
             continue

@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { Sidebar } from "@/components/layout/Sidebar";
 
-const inter = Inter({ subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Alternatives Portfolio Analytics",
-  description: "Enterprise-grade alternatives portfolio analytics dashboard",
+  title: "MARSH | Alternatives Portfolio Analytics",
+  description: "Enterprise-grade private markets portfolio analytics dashboard",
 };
 
 // Avoids a light/dark flash on first paint by reading the stored theme
@@ -24,15 +21,22 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;500;600;700&display=swap"
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={inter.className}>
+      <body className="font-sans antialiased selection:bg-brand-azure/20 selection:text-brand-navy dark:selection:text-white">
         <QueryProvider>
           <div className="flex h-screen overflow-hidden bg-surface dark:bg-surface-dark">
             <Sidebar />
-            <div className="flex-1 overflow-y-auto">{children}</div>
+            <div className="min-w-0 flex-1 overflow-y-auto scrollbar-thin">{children}</div>
           </div>
         </QueryProvider>
       </body>

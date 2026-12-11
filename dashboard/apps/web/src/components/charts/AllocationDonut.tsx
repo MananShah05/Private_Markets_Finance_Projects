@@ -1,7 +1,7 @@
 "use client";
 
 import type { EChartsOption } from "echarts";
-import { EChart, baseTooltip, baseAnimation } from "./EChart";
+import { EChart, baseTooltip, baseAnimation, useIsDark, chartTheme } from "./EChart";
 import type { OverviewAllocation } from "@/lib/types";
 import { ASSET_CLASS_META } from "@/lib/assetClassMeta";
 import { formatCurrency } from "@/lib/format";
@@ -12,6 +12,9 @@ interface AllocationDonutProps {
 }
 
 export function AllocationDonut({ data, totalMarketValue }: AllocationDonutProps) {
+  const isDark = useIsDark();
+  const t = chartTheme(isDark);
+
   const option: EChartsOption = {
     ...baseAnimation,
     tooltip: {
@@ -24,9 +27,9 @@ export function AllocationDonut({ data, totalMarketValue }: AllocationDonutProps
     series: [
       {
         type: "pie",
-        radius: ["58%", "82%"],
+        radius: ["60%", "84%"],
         avoidLabelOverlap: true,
-        itemStyle: { borderColor: "#fff", borderWidth: 2, borderRadius: 6 },
+        itemStyle: { borderColor: t.panelBg, borderWidth: 2.5, borderRadius: 6 },
         label: { show: false },
         labelLine: { show: false },
         data: data.map((d) => ({
@@ -41,38 +44,45 @@ export function AllocationDonut({ data, totalMarketValue }: AllocationDonutProps
         {
           type: "text",
           left: "center",
-          top: "42%",
+          top: "40%",
           style: {
             text: formatCurrency(totalMarketValue, { compact: true }),
-            fontSize: 20,
+            fontSize: 21,
             fontWeight: 600,
-            fill: "#111827",
+            fontFamily: t.serifFont,
+            fill: t.textPrimary,
           },
         },
         {
           type: "text",
           left: "center",
           top: "56%",
-          style: { text: "Total AUM", fontSize: 12, fill: "#9CA3AF" },
+          style: { text: "Total AUM", fontSize: 11, fill: t.textMuted },
         },
       ],
     },
   };
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="flex-1">
+    <div className="flex flex-col sm:flex-row items-center gap-4">
+      <div className="w-full sm:flex-1">
         <EChart option={option} height={220} />
       </div>
-      <div className="flex flex-col gap-2 pr-1">
+      <div className="flex w-full sm:w-auto flex-row sm:flex-col flex-wrap justify-center gap-x-4 gap-y-2.5 pr-1">
         {data.map((d) => (
-          <div key={d.assetClass} className="flex items-center gap-2 text-xs">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: ASSET_CLASS_META[d.assetClass]?.color }}
-            />
-            <span className="text-gray-500 dark:text-gray-400">{ASSET_CLASS_META[d.assetClass]?.label}</span>
-            <span className="font-medium text-gray-800 dark:text-gray-200">{d.weightPct.toFixed(1)}%</span>
+          <div key={d.assetClass} className="flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: ASSET_CLASS_META[d.assetClass]?.color }}
+              />
+              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                {ASSET_CLASS_META[d.assetClass]?.label}
+              </span>
+            </div>
+            <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+              {d.weightPct.toFixed(1)}%
+            </span>
           </div>
         ))}
       </div>

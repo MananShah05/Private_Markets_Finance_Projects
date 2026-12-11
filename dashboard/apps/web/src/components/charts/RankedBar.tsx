@@ -1,7 +1,7 @@
 "use client";
 
 import type { EChartsOption } from "echarts";
-import { EChart, baseTooltip, baseAnimation } from "./EChart";
+import { EChart, baseTooltip, baseAnimation, useIsDark, chartTheme } from "./EChart";
 import { formatCurrency } from "@/lib/format";
 
 interface RankedBarProps {
@@ -10,7 +10,9 @@ interface RankedBarProps {
   height?: number;
 }
 
-export function RankedBar({ data, color = "#4F46E5", height }: RankedBarProps) {
+export function RankedBar({ data, color = "#002D72", height }: RankedBarProps) {
+  const isDark = useIsDark();
+  const t = chartTheme(isDark);
   const sorted = [...data].sort((a, b) => a.value - b.value).slice(-10);
 
   const option: EChartsOption = {
@@ -29,22 +31,22 @@ export function RankedBar({ data, color = "#4F46E5", height }: RankedBarProps) {
     },
     xAxis: {
       type: "value",
-      axisLabel: { color: "#9CA3AF", fontSize: 11, formatter: (v: number) => formatCurrency(v, { compact: true }) },
-      splitLine: { lineStyle: { type: "dashed", color: "#F1F2F4" } },
+      axisLabel: { color: t.axisLabel, fontSize: 11, formatter: (v: number) => formatCurrency(v, { compact: true }) },
+      splitLine: { lineStyle: { type: "dashed", color: t.splitLine } },
     },
     yAxis: {
       type: "category",
       data: sorted.map((d) => d.label),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#374151", fontSize: 12 },
+      axisLabel: { color: t.categoryLabel, fontSize: 12 },
     },
     series: [
       {
         type: "bar",
         data: sorted.map((d) => d.value),
         barMaxWidth: 18,
-        itemStyle: { color, borderRadius: [0, 4, 4, 0] },
+        itemStyle: { color, borderRadius: [0, 5, 5, 0] },
       },
     ],
   };

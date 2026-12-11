@@ -25,7 +25,7 @@ def upgrade() -> None:
     sa.Column('source_id', sa.String(), nullable=False),
     sa.Column('asset_class', sa.Enum('REAL_ESTATE', 'PRIVATE_EQUITY', 'PRIVATE_DEBT', 'INFRASTRUCTURE', name='asset_class'), nullable=False),
     sa.Column('asset_name', sa.String(), nullable=False),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('source_id', 'asset_class', name='uq_asset_source_class')
     )
@@ -34,7 +34,7 @@ def upgrade() -> None:
     sa.Column('id', sa.String(), nullable=False),
     sa.Column('name', sa.String(), nullable=False),
     sa.Column('base_currency', sa.String(), nullable=False),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('name')
     )
@@ -49,8 +49,8 @@ def upgrade() -> None:
     sa.Column('error_rows', sa.Integer(), nullable=False),
     sa.Column('duplicate_rows', sa.Integer(), nullable=False),
     sa.Column('error_message', sa.String(), nullable=True),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('dim_asset_infrastructure',
@@ -113,7 +113,7 @@ def upgrade() -> None:
     sa.Column('is_latest', sa.Boolean(), nullable=False),
     sa.Column('ingestion_job_id', sa.String(), nullable=True),
     sa.Column('source_row_number', sa.Integer(), nullable=True),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.ForeignKeyConstraint(['asset_id'], ['dim_asset.id'], ),
     sa.ForeignKeyConstraint(['ingestion_job_id'], ['ingestion_job.id'], ),
     sa.ForeignKeyConstraint(['portfolio_id'], ['dim_portfolio.id'], ),
@@ -131,7 +131,7 @@ def upgrade() -> None:
     sa.Column('raw_value', sa.String(), nullable=True),
     sa.Column('error_code', sa.String(), nullable=False),
     sa.Column('error_message', sa.String(), nullable=False),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.ForeignKeyConstraint(['job_id'], ['ingestion_job.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )

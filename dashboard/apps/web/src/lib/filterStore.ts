@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 import type { AssetClassKey } from "./types";
 
 interface FilterState {
@@ -7,38 +8,80 @@ interface FilterState {
   dateFrom: string | null;
   dateTo: string | null;
   dimensionFilters: Record<string, string>; // e.g. { region: "Asia Pacific" }
+  search: string;
+  page: number;
+  pageSize: number;
 
   setAssetClass: (assetClass: AssetClassKey | null) => void;
   setPortfolioIds: (ids: string[]) => void;
   setDateRange: (from: string | null, to: string | null) => void;
   setDimensionFilter: (field: string, value: string) => void;
   clearDimensionFilters: () => void;
+  setSearch: (q: string) => void;
+  setPage: (page: number) => void;
   resetAll: () => void;
+  hasActiveFilters: () => boolean;
 }
 
-export const useFilterStore = create<FilterState>((set) => ({
-  assetClass: null,
-  portfolioIds: [],
-  dateFrom: null,
-  dateTo: null,
-  dimensionFilters: {},
+export const useFilterStore = create<FilterState>()(
+  persist(
+    (set, get) => ({
+      assetClass: null,
+      portfolioIds: [],
+      dateFrom: null,
+      dateTo: null,
+      dimensionFilters: {},
+      search: "",
+      page: 0,
+      pageSize: 200,
 
-  setAssetClass: (assetClass) => set({ assetClass, dimensionFilters: {} }),
-  setPortfolioIds: (portfolioIds) => set({ portfolioIds }),
-  setDateRange: (dateFrom, dateTo) => set({ dateFrom, dateTo }),
-  setDimensionFilter: (field, value) =>
-    set((state) => ({
-      dimensionFilters: value
-        ? { ...state.dimensionFilters, [field]: value }
-        : Object.fromEntries(Object.entries(state.dimensionFilters).filter(([k]) => k !== field)),
-    })),
-  clearDimensionFilters: () => set({ dimensionFilters: {} }),
-  resetAll: () => set({ assetClass: null, portfolioIds: [], dateFrom: null, dateTo: null, dimensionFilters: {} }),
-}));
+      setAssetClass: (assetClass) => set({ assetClass, dimensionFilters: {}, search: "", page: 0 }),
+      setPortfolioIds: (portfolioIds) => set({ portfolioIds, page: 0 }),
+      setDateRange: (dateFrom, dateTo) => set({ dateFrom, dateTo, page: 0 }),
+      setDimensionFilter: (field, value) =>
+        set((state) => ({
+          dimensionFilters: value
+            ? { ...state.dimensionFilters, [field]: value }
+            : Object.fromEntries(Object.entries(state.dimensionFilters).filter(([k]) => k !== field)),
+          page: 0,
+        })),
+      clearDimensionFilters: () => set({ dimensionFilters: {}, page: 0 }),
+      setSearch: (search) => set({ search, page: 0 }),
+      setPage: (page) => set({ page }),
+      resetAll: () =>
+        set({ assetClass: null, portfolioIds: [], dateFrom: null, dateTo: null, dimensionFilters: {}, search: "", page: 0 }),
 
-// Compare tray: entities selected for cross-asset comparison (Phase 2 workspace,
-// but the tray itself is cheap to build now and used by row "add to compare" actions).
-interface CompareItem {
+      hasActiveFilters: () => {
+        const s = get();
+        return (
+          s.portfolioIds.length > 0 ||
+          s.dateFrom !== null ||
+          s.dateTo !== null ||
+          Object.keys(s.dimensionFilters).length > 0 ||
+          s.search !== ""
+        );
+      },
+    }),
+    {
+      name: "alt-dashboard-filters",      // sessionStorage key
+      storage: createJSONStorage(() => sessionStorage),
+      partialize: (state) => ({
+        // Persist filter values only — not actions
+        assetClass: state.assetClass,
+        portfolioIds: state.portfolioIds,
+        dateFrom: state.dateFrom,
+        dateTo: state.dateTo,
+        dimensionFilters: state.dimensionFilters,
+        search: state.search,
+        pageSize: state.pageSize,
+      }),
+    },
+  ),
+);
+
+// ── Compare Tray ────────────────────────────────────────────────────────────
+
+export interface CompareItem {
   assetId: string;
   assetName: string;
   assetClass: AssetClassKey;

@@ -1,12 +1,15 @@
+import asyncio
+import json
 import os
-import time
 import re
+import time
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.config.asset_classes import asset_class_by_slug
-from app.db import get_db
+from app.db import SessionLocal, get_db
 from app.ingestion.run_ingestion import run_ingestion
 from app.models import IngestionJob, IngestionRowError, IngestionStatus
 from app.settings import settings
@@ -23,16 +26,30 @@ def _safe_filename(name: str) -> str:
     return _SAFE_NAME_RE.sub("_", base)
 
 
+def _serialize_job(j: IngestionJob) -> dict:
+    return {
+        "id": j.id,
+        "fileName": j.file_name,
+        "assetClass": j.asset_class.value,
+        "status": j.status.value,
+        "totalRows": j.total_rows,
+        "validRows": j.valid_rows,
+        "errorRows": j.error_rows,
+        "duplicateRows": j.duplicate_rows,
+        "errorMessage": j.error_message,
+        "createdAt": j.created_at.isoformat() if j.created_at else None,
+        "updatedAt": j.updated_at.isoformat() if j.updated_at else None,
+    }
+
+
 @router.post("/upload", status_code=202)
 async def upload_file(
     background_tasks: BackgroundTasks,
-    asset_class: str = Query(alias="assetClass"),
+    asset_class: str = Query(default="auto", alias="assetClass"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
     config = asset_class_by_slug(asset_class)
-    if config is None:
-        raise HTTPException(status_code=400, detail=f"Unknown assetClass slug: {asset_class}")
 
     if not file.filename or not file.filename.lower().endswith(".xlsx"):
         raise HTTPException(status_code=400, detail="Only .xlsx files are accepted")
@@ -64,22 +81,46 @@ async def upload_file(
 @router.get("/jobs")
 def list_jobs(db: Session = Depends(get_db)):
     jobs = db.query(IngestionJob).order_by(IngestionJob.created_at.desc()).limit(100).all()
-    return [
-        {
-            "id": j.id,
-            "fileName": j.file_name,
-            "assetClass": j.asset_class.value,
-            "status": j.status.value,
-            "totalRows": j.total_rows,
-            "validRows": j.valid_rows,
-            "errorRows": j.error_rows,
-            "duplicateRows": j.duplicate_rows,
-            "errorMessage": j.error_message,
-            "createdAt": j.created_at,
-            "updatedAt": j.updated_at,
-        }
-        for j in jobs
-    ]
+    return [_serialize_job(j) for j in jobs]
+
+
+@router.get("/jobs/stream")
+async def stream_jobs():
+    """Server-Sent Events endpoint — pushes job list updates as they change.
+
+    The client connects once; the server pushes a ``data:`` event every
+    2 seconds with the full job list JSON.  The browser's EventSource API
+    will automatically reconnect on disconnect.
+
+    Falls back gracefully: if sse_enabled=False the endpoint still works but
+    clients should fall back to polling /api/ingestion/jobs instead.
+    """
+    if not settings.sse_enabled:
+        raise HTTPException(status_code=501, detail="SSE is disabled on this server")
+
+    async def event_generator():
+        last_payload: str | None = None
+        while True:
+            db = SessionLocal()
+            try:
+                jobs = db.query(IngestionJob).order_by(IngestionJob.created_at.desc()).limit(100).all()
+                payload = json.dumps([_serialize_job(j) for j in jobs])
+                # Only push if data changed
+                if payload != last_payload:
+                    last_payload = payload
+                    yield f"data: {payload}\n\n"
+            finally:
+                db.close()
+            await asyncio.sleep(2)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",   # disable nginx buffering
+        },
+    )
 
 
 @router.get("/jobs/{job_id}")
@@ -87,19 +128,24 @@ def get_job(job_id: str, db: Session = Depends(get_db)):
     job = db.get(IngestionJob, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
-    return {
-        "id": job.id,
-        "fileName": job.file_name,
-        "assetClass": job.asset_class.value,
-        "status": job.status.value,
-        "totalRows": job.total_rows,
-        "validRows": job.valid_rows,
-        "errorRows": job.error_rows,
-        "duplicateRows": job.duplicate_rows,
-        "errorMessage": job.error_message,
-        "createdAt": job.created_at,
-        "updatedAt": job.updated_at,
-    }
+    return _serialize_job(job)
+
+
+@router.delete("/jobs/{job_id}", status_code=204)
+def delete_job(job_id: str, db: Session = Depends(get_db)):
+    """Deletes an ingestion job and all its associated row errors.
+
+    Only allows deletion of terminal states (COMPLETED, FAILED,
+    COMPLETED_WITH_ERRORS) to prevent accidentally removing in-flight jobs.
+    """
+    job = db.get(IngestionJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    terminal = {IngestionStatus.COMPLETED, IngestionStatus.FAILED, IngestionStatus.COMPLETED_WITH_ERRORS}
+    if job.status not in terminal:
+        raise HTTPException(status_code=409, detail="Cannot delete an in-progress job")
+    db.delete(job)
+    db.commit()
 
 
 @router.get("/jobs/{job_id}/errors")
