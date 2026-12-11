@@ -9,7 +9,7 @@ const hasWorkspaceNext = fs.existsSync(path.join(workspaceRoot, "node_modules/ne
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(!hasLocalNext && hasWorkspaceNext ? { outputFileTracingRoot: workspaceRoot } : {}),
+  outputFileTracingRoot: hasLocalNext || !hasWorkspaceNext ? __dirname : workspaceRoot,
   images: {
     unoptimized: true,
   },
