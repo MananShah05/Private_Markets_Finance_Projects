@@ -4,10 +4,13 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from app.settings import settings
 
 connect_args = {}
+engine_kwargs = {"pool_pre_ping": True}
 if settings.database_url.startswith("sqlite"):
     connect_args["check_same_thread"] = False
+else:
+    engine_kwargs["pool_recycle"] = 300
 
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(settings.database_url, connect_args=connect_args, **engine_kwargs)
 
 if settings.database_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")
