@@ -59,6 +59,7 @@ async def upload_file(
         raise HTTPException(status_code=400, detail="File exceeds maximum upload size")
 
     safe_name = _safe_filename(file.filename)
+    os.makedirs(settings.upload_dir, exist_ok=True)
     dest_path = os.path.join(settings.upload_dir, f"{int(time.time() * 1000)}-{safe_name}")
     with open(dest_path, "wb") as f:
         f.write(contents)
@@ -73,7 +74,11 @@ async def upload_file(
     db.commit()
     db.refresh(job)
 
-    background_tasks.add_task(run_ingestion, job.id)
+    if os.environ.get("VERCEL"):
+        run_ingestion(job.id)
+        db.refresh(job)
+    else:
+        background_tasks.add_task(run_ingestion, job.id)
 
     return {"jobId": job.id, "status": job.status.value}
 
