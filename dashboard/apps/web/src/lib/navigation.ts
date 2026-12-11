@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 export const NAV_ITEMS = [
-  { href: "/project", label: "Project Walkthrough", icon: GraduationCap },
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/portfolio", label: "Portfolio Intelligence", icon: Layers },
   { href: "/explorer", label: "Asset Class Explorer", icon: Search },
@@ -18,4 +17,5 @@ export const NAV_ITEMS = [
   { href: "/risk-return", label: "Risk & Return", icon: ScatterChart },
   { href: "/ingestion", label: "Ingestion Monitor", icon: UploadCloud },
   { href: "/data-quality", label: "Data Quality View", icon: ShieldCheck },
+  { href: "/project", label: "Project Walkthrough", icon: GraduationCap },
 ] as const;

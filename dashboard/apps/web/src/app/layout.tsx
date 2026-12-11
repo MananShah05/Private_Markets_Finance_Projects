@@ -34,9 +34,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased selection:bg-brand-azure/20 selection:text-brand-navy dark:selection:text-white">
         <QueryProvider>
-          <div className="flex h-screen overflow-hidden bg-surface dark:bg-surface-dark">
+          <a href="#dashboard-content" className="sr-only z-50 rounded-lg bg-panel p-3 font-semibold focus:not-sr-only focus:fixed focus:left-3 focus:top-3 dark:bg-panel-dark">
+            Skip to content
+          </a>
+          <div className="min-h-dvh bg-surface dark:bg-surface-dark md:flex">
             <Sidebar />
-            <div className="min-w-0 flex-1 overflow-y-auto scrollbar-thin">{children}</div>
+            <div id="dashboard-content" tabIndex={-1} className="min-w-0 flex-1">
+              {children}
+            </div>
           </div>
         </QueryProvider>
       </body>

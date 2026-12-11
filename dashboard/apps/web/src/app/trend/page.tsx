@@ -29,9 +29,9 @@ export default function TrendPage() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="MARSH Trend & Growth Dynamics" />
+      <TopBar title="Trend & Performance" />
 
-      <div className="p-6 space-y-6">
+      <div className="workspace-content">
         {/* ── Control Bar: Metric Switcher & Chart View Toggle ────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-panel dark:bg-panel-dark border border-border/80 dark:border-border-dark/80 shadow-card">
           <div className="flex items-center gap-3">

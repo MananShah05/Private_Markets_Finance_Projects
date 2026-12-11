@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import clsx from "clsx";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -21,30 +20,24 @@ export function KpiCard({ label, value, format, delta, deltaLabel, icon: Icon, a
   const accent = accentColor ?? "#002D72";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="relative overflow-hidden rounded-2xl border border-border/80 dark:border-border-dark/80 bg-panel dark:bg-panel-dark p-5 shadow-card hover:shadow-cardHover hover:border-slate-300/80 dark:hover:border-slate-700/80 transition-all"
+    <div
+      className="min-w-0 rounded-xl border border-border bg-panel p-3 shadow-card dark:border-border-dark dark:bg-panel-dark sm:p-4"
     >
-      <div className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: accent }} />
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
-          {label}
-        </p>
+      <div className="flex min-h-8 items-center gap-2">
         {Icon && (
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--metric-accent)] dark:text-slate-100 sm:h-8 sm:w-8"
             style={{
               backgroundColor: `${accent}14`,
-              borderColor: `${accent}29`,
-            }}
+              "--metric-accent": accent,
+            } as React.CSSProperties}
           >
-            <Icon className="h-4 w-4" style={{ color: accent }} />
+            <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
+        <p className="text-xs font-semibold leading-tight text-slate-600 dark:text-slate-300">{label}</p>
       </div>
-      <p className="mt-2.5 font-serif text-[1.75rem] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white tabular-nums">
+      <p className="mt-2.5 break-words font-serif text-2xl font-semibold leading-tight tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-[2rem]">
         <AnimatedNumber value={value} format={format} />
       </p>
       {delta !== undefined && (
@@ -61,6 +54,6 @@ export function KpiCard({ label, value, format, delta, deltaLabel, icon: Icon, a
           {deltaLabel ?? "%"}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

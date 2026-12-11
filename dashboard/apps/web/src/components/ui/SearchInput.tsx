@@ -25,6 +25,9 @@ export function SearchInput({
   // Sync external value changes (e.g. reset)
   useEffect(() => {
     setLocal(value);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, [value]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -53,10 +56,12 @@ export function SearchInput({
         value={local}
         onChange={handleChange}
         placeholder={placeholder}
-        className="h-9 w-full rounded-xl border border-border dark:border-border-dark bg-slate-50/70 dark:bg-slate-900/50 pl-8 pr-8 text-xs font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-cobalt/25 transition-all"
+        aria-label={placeholder}
+        className="filter-control w-full pl-8 pr-8 placeholder:text-slate-500 dark:placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
       />
       {local && (
         <button
+          type="button"
           onClick={handleClear}
           className="absolute right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
           aria-label="Clear search"

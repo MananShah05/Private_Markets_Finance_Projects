@@ -11,7 +11,7 @@ interface AssetClassTabsProps {
 
 export function AssetClassTabs({ value, onChange }: AssetClassTabsProps) {
   return (
-    <div className="inline-flex items-center gap-1 rounded-2xl bg-slate-100 dark:bg-slate-900/60 p-1.5 border border-border dark:border-border-dark">
+    <div role="group" aria-label="Asset class" className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-border bg-slate-100 p-1 dark:border-border-dark dark:bg-slate-900/60 sm:inline-flex sm:w-auto sm:flex-wrap">
       {ASSET_CLASS_ORDER.map((key) => {
         const meta = ASSET_CLASS_META[key];
         const Icon = meta.icon;
@@ -19,9 +19,11 @@ export function AssetClassTabs({ value, onChange }: AssetClassTabsProps) {
         return (
           <button
             key={key}
+            type="button"
+            aria-pressed={active}
             onClick={() => onChange(key)}
             className={clsx(
-              "flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all duration-150",
+              "flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3",
               active
                 ? "bg-white dark:bg-panel-dark text-slate-900 dark:text-white shadow-sm border border-border/80 dark:border-border-dark/80"
                 : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200",

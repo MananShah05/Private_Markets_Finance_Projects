@@ -71,7 +71,7 @@ function DrilldownContent() {
   ];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="workspace-content">
       {/* ── Asset Header Tear-Sheet ────────────────────────────────────────── */}
       <div className="p-5 rounded-2xl bg-panel dark:bg-panel-dark border border-border/80 dark:border-border-dark/80 shadow-card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -293,7 +293,7 @@ function DrilldownContent() {
 export default function DrilldownPage() {
   return (
     <div className="flex flex-col">
-      <TopBar title="MARSH Drilldown Tear-Sheet" />
+      <TopBar title="Asset Drilldown" showFilters={false} />
       <Suspense fallback={<div className="p-6"><ChartCardSkeleton /></div>}>
         <DrilldownContent />
       </Suspense>

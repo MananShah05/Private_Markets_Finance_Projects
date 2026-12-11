@@ -51,10 +51,11 @@ export function useRiskReturn(filters: CommonFilterParams) {
 
 export function useAssets(filters: CommonFilterParams, dimFilters?: Record<string, string>) {
   return useQuery({
-    queryKey: ["assets", filters, dimFilters],
+    queryKey: ["assets", filters, dimFilters] as const,
     queryFn: () => api.assets(filters, dimFilters),
     enabled: !!filters.assetClass,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) =>
+      query?.queryKey[1].assetClass === filters.assetClass ? previous : undefined,
   });
 }
 

@@ -155,9 +155,9 @@ export default function DataQualityPage() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="MARSH Data Quality Governance" />
+      <TopBar title="Data Quality" showFilters={false} />
 
-      <div className="p-6 space-y-6">
+      <div className="workspace-content">
         {/* ── Governance KPIs ────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {isLoading ? (

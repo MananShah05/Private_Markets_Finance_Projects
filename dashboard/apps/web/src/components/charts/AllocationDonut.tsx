@@ -44,7 +44,7 @@ export function AllocationDonut({ data, totalMarketValue }: AllocationDonutProps
         {
           type: "text",
           left: "center",
-          top: "40%",
+        top: "39%",
           style: {
             text: formatCurrency(totalMarketValue, { compact: true }),
             fontSize: 21,
@@ -64,20 +64,18 @@ export function AllocationDonut({ data, totalMarketValue }: AllocationDonutProps
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-4">
-      <div className="w-full sm:flex-1">
-        <EChart option={option} height={220} />
-      </div>
-      <div className="flex w-full sm:w-auto flex-row sm:flex-col flex-wrap justify-center gap-x-4 gap-y-2.5 pr-1">
+    <div className="min-w-0">
+      <EChart option={option} height={176} />
+      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
         {data.map((d) => (
-          <div key={d.assetClass} className="flex items-center justify-between gap-3 text-xs">
+          <div key={d.assetClass} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-md bg-slate-50 px-2 py-1.5 text-xs dark:bg-white/5">
             <div className="flex items-center gap-2">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: ASSET_CLASS_META[d.assetClass]?.color }}
               />
               <span className="text-slate-600 dark:text-slate-300 font-medium">
-                {ASSET_CLASS_META[d.assetClass]?.label}
+                {ASSET_CLASS_META[d.assetClass]?.label ?? d.label}
               </span>
             </div>
             <span className="font-semibold tabular-nums text-slate-900 dark:text-white">

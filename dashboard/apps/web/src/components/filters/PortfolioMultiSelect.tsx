@@ -1,77 +1,49 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { ChevronDown, Check } from "lucide-react";
-import clsx from "clsx";
+import { Briefcase } from "lucide-react";
 import { usePortfolios } from "@/lib/queries";
 import { useFilterStore } from "@/lib/filterStore";
+import { FilterPopover } from "./FilterPopover";
 
 export function PortfolioMultiSelect() {
-  const { data: portfolios } = usePortfolios();
+  const { data: portfolios, isPending, isError, refetch } = usePortfolios();
   const { portfolioIds, setPortfolioIds } = useFilterStore();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
-
-  function toggle(id: string) {
-    setPortfolioIds(portfolioIds.includes(id) ? portfolioIds.filter((p) => p !== id) : [...portfolioIds, id]);
-  }
 
   const label =
     portfolioIds.length === 0
-      ? "All Portfolios"
+      ? "All portfolios"
       : portfolioIds.length === 1
-        ? portfolios?.find((p) => p.id === portfolioIds[0])?.name ?? "1 Portfolio"
-        : `${portfolioIds.length} Portfolios`;
+        ? portfolios?.find((portfolio) => portfolio.id === portfolioIds[0])?.name ?? "1 portfolio"
+        : portfolioIds.length + " portfolios";
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-9 items-center gap-2 rounded-xl border border-border dark:border-border-dark bg-slate-50/70 dark:bg-slate-900/50 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors min-w-[152px]"
-      >
-        <span className="truncate flex-1 text-left">{label}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-      </button>
-      {open && (
-        <div className="absolute right-0 z-20 mt-1.5 w-60 rounded-2xl border border-border dark:border-border-dark bg-panel dark:bg-panel-dark shadow-cardHover p-1.5 max-h-72 overflow-y-auto scrollbar-thin">
-          {portfolioIds.length > 0 && (
-            <button
-              onClick={() => setPortfolioIds([])}
-              className="w-full text-left px-2.5 py-1.5 text-xs text-brand-cobalt dark:text-brand-azure hover:bg-accent-soft dark:hover:bg-accent/10 rounded-lg font-semibold mb-1"
-            >
-              Clear selection
-            </button>
-          )}
-          {portfolios?.map((p) => {
-            const checked = portfolioIds.includes(p.id);
-            return (
-              <button
-                key={p.id}
-                onClick={() => toggle(p.id)}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.04]"
-              >
-                <span
-                  className={clsx(
-                    "flex h-4 w-4 items-center justify-center rounded border transition-colors",
-                    checked ? "bg-brand-cobalt border-brand-cobalt" : "border-slate-300 dark:border-slate-600",
-                  )}
-                >
-                  {checked && <Check className="h-3 w-3 text-white" />}
-                </span>
-                <span className="truncate">{p.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    <FilterPopover label={label} icon={Briefcase}>
+      {() => <fieldset className="min-w-0">
+        <legend className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-200">Portfolios</legend>
+        {isPending && <p role="status" className="py-2 text-xs text-slate-500 dark:text-slate-400">Loading portfolios…</p>}
+        {isError && !portfolios && (
+          <button type="button" onClick={() => void refetch()} className="py-2 text-xs font-semibold text-brand-cobalt hover:underline dark:text-marsh-sky">Retry loading portfolios</button>
+        )}
+        {portfolios?.length === 0 && <p className="py-2 text-xs text-slate-500 dark:text-slate-400">No portfolios available.</p>}
+        {portfolios?.map(({ id, name }) => (
+          <label key={id} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5">
+            <input
+              type="checkbox"
+              checked={portfolioIds.includes(id)}
+              onChange={(event) => {
+                setPortfolioIds(event.target.checked ? [...portfolioIds, id] : portfolioIds.filter((selected) => selected !== id));
+              }}
+              className="h-4 w-4 shrink-0 accent-brand-cobalt dark:accent-marsh-sky"
+            />
+            <span>{name}</span>
+          </label>
+        ))}
+        {portfolioIds.length > 0 && (
+          <button type="button" onClick={() => setPortfolioIds([])} className="mt-2 text-xs font-semibold text-brand-cobalt hover:underline dark:text-marsh-sky">
+            Clear selection
+          </button>
+        )}
+      </fieldset>}
+    </FilterPopover>
   );
 }

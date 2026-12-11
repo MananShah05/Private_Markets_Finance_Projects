@@ -57,9 +57,9 @@ export default function PortfolioIntelligencePage() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="MARSH Portfolio Intelligence & Concentration" />
+      <TopBar title="Portfolio Intelligence" />
 
-      <div className="p-6 space-y-6">
+      <div className="workspace-content">
         {/* ── Diversification & Concentration Header Bar ────────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-panel dark:bg-panel-dark border border-border/80 dark:border-border-dark/80 shadow-card">
           <div>

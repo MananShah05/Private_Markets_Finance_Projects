@@ -6,6 +6,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { AssetClassTabs } from "@/components/filters/AssetClassTabs";
 import { ChartCard } from "@/components/ui/ChartCard";
 import { ChartCardSkeleton } from "@/components/ui/Skeleton";
+import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { DynamicTable, type ColumnDef } from "@/components/ui/DynamicTable";
 import { RankedBar } from "@/components/charts/RankedBar";
 import { CompareTray } from "@/components/ui/CompareTray";
@@ -26,7 +27,7 @@ export default function ExplorerPage() {
   const filters = useCommonFilterParams(activeClass);
   const filtersWithPage = { ...filters, limit: pageSize, offset: page * pageSize };
 
-  const { data: paginated, isLoading } = useAssets(filtersWithPage, dimensionFilters);
+  const { data: paginated, isLoading, isError, error, refetch } = useAssets(filtersWithPage, dimensionFilters);
   const { data: dimOptions } = useDimensionOptions(activeClass);
   const config = ASSET_CLASS_META[activeClass];
 
@@ -103,11 +104,11 @@ export default function ExplorerPage() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="MARSH Asset Class Explorer" breadcrumb={[config.label]} />
+      <TopBar title="Asset Class Explorer" breadcrumb={[config.label]} />
 
-      <div className="p-6 space-y-6">
+      <div className="workspace-content">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <AssetClassTabs value={activeClass} onChange={(k) => { setAssetClass(k); setPage(0); }} />
+          <AssetClassTabs value={activeClass} onChange={setAssetClass} />
 
           {dimOptions && (
             <div className="flex flex-wrap items-center gap-2">
@@ -138,17 +139,21 @@ export default function ExplorerPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-1">
-            {isLoading || !rows ? (
+        {isError ? (
+          <ErrorState message={error.message} onRetry={() => void refetch()} />
+        ) : <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="min-w-0">
+            {isLoading ? (
               <ChartCardSkeleton height={260} />
             ) : (
               <ChartCard title="Breakdown" subtitle={breakdownField ?? undefined}>
-                <RankedBar data={breakdownData} color={config.color} height={260} />
+                {breakdownData.length ? (
+                  <RankedBar data={breakdownData} color={config.color} height={260} />
+                ) : <EmptyState title="No breakdown available for these holdings" />}
               </ChartCard>
             )}
           </div>
-          <div className="lg:col-span-2">
+          <div className="min-w-0 xl:col-span-2">
             <ChartCard
               title="Assets"
               subtitle={total ? `${total.toLocaleString()} assets` : undefined}
@@ -169,7 +174,7 @@ export default function ExplorerPage() {
               />
             </ChartCard>
           </div>
-        </div>
+        </div>}
       </div>
 
       <CompareTray />

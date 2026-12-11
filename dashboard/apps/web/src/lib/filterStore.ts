@@ -35,7 +35,9 @@ export const useFilterStore = create<FilterState>()(
       page: 0,
       pageSize: 200,
 
-      setAssetClass: (assetClass) => set({ assetClass, dimensionFilters: {}, search: "", page: 0 }),
+      setAssetClass: (assetClass) => set((state) =>
+        state.assetClass === assetClass ? state : { assetClass, dimensionFilters: {}, page: 0 },
+      ),
       setPortfolioIds: (portfolioIds) => set({ portfolioIds, page: 0 }),
       setDateRange: (dateFrom, dateTo) => set({ dateFrom, dateTo, page: 0 }),
       setDimensionFilter: (field, value) =>
